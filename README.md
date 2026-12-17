@@ -1,6 +1,9 @@
 Biblelator
 ==========
 
+[![Python version](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2FFreely-Given-org%2FBiblelator%2Fmain%2Fpyproject.toml&label=python)](https://github.com/Freely-Given-org/Biblelator/blob/main/pyproject.toml)
+[![Licence](https://img.shields.io/github/license/Freely-Given-org/Biblelator?label=licence)](https://github.com/Freely-Given-org/Biblelator/blob/main/LICENSE)
+
 A (hackable) multi-window Bible editor written in Python with Tkinter.
 
 See https://Freely-Given.org/Software/Biblelator
