@@ -6,22 +6,11 @@
 #
 # Bible resource windows for Biblelator Bible display/editing
 #
-# Copyright (C) 2013-2022 Robert Hunt
+# Copyright (C) 2013-2026 Robert Hunt
 # Author: Robert Hunt <Freely.Given.org+Biblelator@gmail.com>
-# License: See gpl-3.0.txt
-#
-#   This program is free software: you can redistribute it and/or modify
-#   it under the terms of the GNU General Public License as published by
-#   the Free Software Foundation, either version 3 of the License, or
-#   (at your option) any later version.
-#
-#   This program is distributed in the hope that it will be useful,
-#   but WITHOUT ANY WARRANTY; without even the implied warranty of
-#   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#   GNU General Public License for more details.
-#
-#   You should have received a copy of the GNU General Public License
-#   along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 """
 Windows and frames to allow display and manipulation of
@@ -193,15 +182,15 @@ from Biblelator.BiblelatorGlobals import APP_NAME, \
                         MAXIMUM_LARGE_RESOURCE_SIZE, parseWindowSize
 from Biblelator.Windows.ChildWindows import ChildWindow, BibleWindowAddon, HTMLWindow
 from Biblelator.Windows.TextBoxes import BibleBoxAddon, HebrewInterlinearBibleBoxAddon
-from Biblelator.Helpers.BiblelatorHelpers import findCurrentSection, handleInternalBibles
+from Biblelator.Helpers.BiblelatorHelpers import convertVersification, findCurrentSection, handleInternalBibles
 from Biblelator.Dialogs.BiblelatorSimpleDialogs import showInfo, showError
 from Biblelator.Dialogs.BiblelatorDialogs import GetBibleBookRangeDialog
 
 
-LAST_MODIFIED_DATE = '2026-10-06' # by RJH
+LAST_MODIFIED_DATE = '2026-12-18' # by Claude for RJH
 SHORT_PROGRAM_NAME = "BibleResourceWindows"
 PROGRAM_NAME = "Biblelator Bible Resource Windows"
-PROGRAM_VERSION = '0.46'
+PROGRAM_VERSION = '0.47'
 PROGRAM_NAME_VERSION = f'{PROGRAM_NAME} v{PROGRAM_VERSION}'
 
 DEBUGGING_THIS_MODULE = False
@@ -690,7 +679,7 @@ class BibleResourceWindowAddon( BibleWindowAddon ):
         if (DEBUGGING_THIS_MODULE) or BibleOrgSysGlobals.debugFlag:
             fnPrint( DEBUGGING_THIS_MODULE, "gotoBCV( {} {}:{}, '{originator}' ) from {}".format( BBB, C, V, self.currentVerseKey ) )
         # We really need to convert versification systems here
-        adjBBB, adjC, adjV, adjS = self.BibleOrganisationalSystem.convertToReferenceVersification( BBB, C, V )
+        adjBBB, adjC, adjV, adjS = convertVersification( self.BibleOrganisationalSystem.convertToReferenceVersification, BBB, C, V )
         BiblelatorGlobals.theApp.gotoGroupBCV( self._groupCode, adjBBB, adjC, adjV ) # then the App will update me by calling updateShownBCV
     # end of BibleResourceWindowAddon.gotoBCV
 
@@ -771,7 +760,7 @@ class BibleResourceWindowAddon( BibleWindowAddon ):
             assert isinstance( newReferenceVerseKey, SimpleVerseKey )
 
         refBBB, refC, refV, refS = newReferenceVerseKey.getBCVS()
-        BBB, C, V, S = self.BibleOrganisationalSystem.convertFromReferenceVersification( refBBB, refC, refV, refS )
+        BBB, C, V, S = convertVersification( self.BibleOrganisationalSystem.convertFromReferenceVersification, refBBB, refC, refV, refS )
         newVerseKey = SimpleVerseKey( BBB, C, V, S )
 
         self.setCurrentVerseKey( newVerseKey )
@@ -817,7 +806,7 @@ class BibleResourceWindowAddon( BibleWindowAddon ):
             intC1, intV1 = sectionStart.getChapterNumberInt(), sectionStart.getVerseNumberInt()
             intC2, intV2 = sectionEnd.getChapterNumberInt(), sectionEnd.getVerseNumberInt()
             for thisC in range( intC1, intC2+1 ):
-                try: numVerses = self.getNumVerses( BBB, thisC )
+                try: numVerses = self.getNumVerses( BBB, thisC ) or 0 # None if the Bible doesn't have this book
                 except KeyError: numVerses = 0
                 startV, endV = 0, numVerses
                 if thisC == intC1: startV = intV1
@@ -832,8 +821,8 @@ class BibleResourceWindowAddon( BibleWindowAddon ):
         elif self._contextViewMode == 'ByBook':
             BBB, C, V = newVerseKey.getBCV()
             intC, intV = newVerseKey.getChapterNumberInt(), newVerseKey.getVerseNumberInt()
-            for thisC in range( -1, self.getNumChapters( BBB ) + 1 ):
-                try: numVerses = self.getNumVerses( BBB, thisC )
+            for thisC in range( -1, (self.getNumChapters( BBB ) or 0) + 1 ):
+                try: numVerses = self.getNumVerses( BBB, thisC ) or 0 # None if the Bible doesn't have this book
                 except KeyError: numVerses = 0
                 for thisV in range( numVerses ):
                     thisVerseKey = SimpleVerseKey( BBB, thisC, thisV )
@@ -845,7 +834,7 @@ class BibleResourceWindowAddon( BibleWindowAddon ):
         elif self._contextViewMode == 'ByChapter':
             BBB, C, V = newVerseKey.getBCV()
             intV = newVerseKey.getVerseNumberInt()
-            try: numVerses = self.getNumVerses( BBB, C )
+            try: numVerses = self.getNumVerses( BBB, C ) or 0 # None if the Bible doesn't have this book
             except KeyError: numVerses = 0
             for thisV in range( numVerses + 1 ):
                 thisVerseKey = SimpleVerseKey( BBB, C, thisV )
@@ -926,7 +915,7 @@ class BibleResourceWindowAddon( BibleWindowAddon ):
         BiblelatorGlobals.theApp.internalBibles = newBibleList
         #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, 'internalBibles now', len(theApp.internalBibles), BiblelatorGlobals.theApp.internalBibles )
 
-        BibleResourceWindow.doClose( self, event )
+        ChildWindow.doClose( self, event )
         if BibleOrgSysGlobals.debugFlag: BiblelatorGlobals.theApp.setDebugText( "Closed BibleResourceWindowAddon" )
     # end of BibleResourceWindowAddon.doClose
 # end of BibleResourceWindowAddon class
@@ -2751,7 +2740,7 @@ class HebrewBibleResourceWindow( ChildWindow, InternalBibleResourceWindowAddon, 
         """
         Stays at the current BCV if no empty field is found.
         """
-        from HebrewWLCBible import ORIGINAL_MORPHEME_BREAK_CHAR, OUR_MORPHEME_BREAK_CHAR
+        from BibleOrgSys.OriginalLanguages.HebrewWLCBible import ORIGINAL_MORPHEME_BREAK_CHAR, OUR_MORPHEME_BREAK_CHAR
 
         BBB, C, V = self.currentVerseKey.getBCV()
         if (DEBUGGING_THIS_MODULE) or BibleOrgSysGlobals.verbosityLevel >= 5:
@@ -3139,8 +3128,7 @@ def fullDemo() -> None:
 # end of BibleResourceWindows.fullDemo
 
 if __name__ == '__main__':
-    from multiprocessing import set_start_method, freeze_support
-    set_start_method('fork') # The default was changed on POSIX systems from 'fork' to 'forkserver' in Python3.14
+    from multiprocessing import freeze_support
     freeze_support() # Multiprocessing support for frozen Windows executables
 
     # Configure basic set-up

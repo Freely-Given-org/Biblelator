@@ -1,0 +1,42 @@
+name: Python Checks
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and Test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      # If one version fails, keep the others running to see the full picture
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13", "3.14", "3.15"]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install virtual display
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+
+      - name: Build package
+        run: uv build
+
+      # It uses pip because uv would use the settings in pyproject.toml (i.e., the local sources and exclude-newer).
+      - name: Test installing package with its dependencies from PyPI
+        run: |
+          uv venv --seed --python ${{ matrix.python-version }} "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install dist/*.whl
+          xvfb-run -a "$RUNNER_TEMP/venv/bin/python" -I Tests/smokeTestInstalledPackage.py

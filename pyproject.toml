@@ -1,17 +1,71 @@
 [project]
 name = "biblelator"
 version = "0.1.0"
-description = "Add your description here"
+description = "Biblelator — experimental multi-window USFM Bible editor"
 readme = "README.md"
-requires-python = ">=3.14"
-
+requires-python = ">=3.12"
+license = "MPL-2.0"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Robert Hunt", email = "Freely.Given.org+Biblelator@gmail.com" },
+]
+keywords = ["Bible", "Scripture", "translation", "editor", "USFM", "ESFM", "Tkinter"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Environment :: X11 Applications",
+    "Environment :: Win32 (MS Windows)",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Religion",
+    "Topic :: Religion",
+    "Topic :: Text Editors",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Operating System :: OS Independent",
+]
 dependencies = [
+    "bibleorgsys>=0.11.3",
+    "bibleorgsys-rust>=0.6.2",
+    "bos_books_codes_py>=0.6.3",
+    "usfm_markers_py>=0.7.0",
     "markdown>=3.10.2",
-    "bibleorgsys",
-    "bos_books_codes_py",
+    "requests>=2.34.2",
 ]
 
-[tool.uv.sources]
-bibleorgsys = { path = "../BibleOrgSys", editable = true }
-bos_books_codes_py = { path = "../BibleOrgSys/Rust/bos_books_codes_py", editable = true }
+[tool.uv]
+exclude-newer = "7 days"
+environments = [
+    "python_version == '3.12'",
+    "python_version == '3.13'",
+    "python_version == '3.14'",
+    "python_version == '3.15'"
+]
 
+[project.urls]
+Homepage = "https://Freely-Given.org/Software/Biblelator/"
+Source = "https://github.com/Freely-Given-org/Biblelator"
+
+[project.scripts]
+Biblelator = "Biblelator.Biblelator:run"
+BiblelatorSettingsEditor = "Biblelator.Apps.BiblelatorSettingsEditor:run"
+BOSManager = "Biblelator.Apps.BOSManager:run"
+SwordManager = "Biblelator.Apps.SwordManager:run"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.sdist]
+# pyproject.toml, README.md, and LICENSE are always included.
+include = ["/Biblelator"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["Biblelator"]
+
+[tool.uv.sources]
+# For development, use the BibleOrgSys folder next to this one (these aren't used by people installing from PyPI)
+bibleorgsys = { path = "../BibleOrgSys", editable = true }
+bibleorgsys-rust = { path = "../BibleOrgSys/Rust/bible_organisational_system", editable = true }
+bos_books_codes_py = { path = "../BibleOrgSys/Rust/bos_books_codes_py", editable = true }
+usfm_markers_py = { path = "../BibleOrgSys/Rust/usfm_markers_py", editable = true }

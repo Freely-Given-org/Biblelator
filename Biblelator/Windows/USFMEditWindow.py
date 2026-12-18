@@ -6,22 +6,11 @@
 #
 # The actual edit window for USFM/PTX/Biblelator Bible text editing
 #
-# Copyright (C) 2013-2020 Robert Hunt
+# Copyright (C) 2013-2026 Robert Hunt
 # Author: Robert Hunt <Freely.Given.org+Biblelator@gmail.com>
-# License: See gpl-3.0.txt
-#
-#   This program is free software: you can redistribute it and/or modify
-#   it under the terms of the GNU General Public License as published by
-#   the Free Software Foundation, either version 3 of the License, or
-#   (at your option) any later version.
-#
-#   This program is distributed in the hope that it will be useful,
-#   but WITHOUT ANY WARRANTY; without even the implied warranty of
-#   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#   GNU General Public License for more details.
-#
-#   You should have received a copy of the GNU General Public License
-#   along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 """
 This is a text editor window that knows about the special structure of USFM files.
@@ -40,6 +29,7 @@ from BibleOrgSys.BibleOrgSysGlobals import fnPrint, vPrint, dPrint
 from BibleOrgSys.Reference.VerseReferences import SimpleVerseKey
 from BibleOrgSys.Formats.USFMBible import findReplaceText
 import bos_books_codes_py
+import usfm_markers_py
 
 # Biblelator imports
 if __name__ == '__main__':
@@ -53,7 +43,7 @@ from Biblelator.BiblelatorGlobals import APP_NAME, tkSTART, DEFAULT, BIBLE_GROUP
 from Biblelator.Dialogs.ModalDialog import ModalDialog
 from Biblelator.Dialogs.BiblelatorSimpleDialogs import showError, showWarning, showInfo
 from Biblelator.Dialogs.BiblelatorDialogs import OkCancelDialog, YesNoDialog, GetBibleReplaceTextDialog, ReplaceConfirmDialog
-from Biblelator.Helpers.BiblelatorHelpers import createEmptyUSFMBookText, calculateTotalVersesForBook, \
+from Biblelator.Helpers.BiblelatorHelpers import convertVersification, createEmptyUSFMBookText, calculateTotalVersesForBook, \
                                 mapReferenceVerseKey, mapParallelVerseKey, findCurrentSection, \
                                 handleInternalBibles, getChangeLogFilepath, logChangedFile
 from Biblelator.Windows.BibleResourceWindows import InternalBibleResourceWindowAddon
@@ -64,10 +54,10 @@ from Biblelator.Helpers.AutocompleteFunctions import loadBibleAutocompleteWords,
                                     loadHunspellAutocompleteWords, loadILEXAutocompleteWords
 
 
-LAST_MODIFIED_DATE = '2026-10-06' # by RJH
+LAST_MODIFIED_DATE = '2026-12-18' # by Claude for RJH
 SHORT_PROGRAM_NAME = "BiblelatorUSFMEditWindow"
 PROGRAM_NAME = "Biblelator USFM Edit Window"
-PROGRAM_VERSION = '0.46'
+PROGRAM_VERSION = '0.47'
 PROGRAM_NAME_VERSION = f'{PROGRAM_NAME} v{PROGRAM_VERSION}'
 
 DEBUGGING_THIS_MODULE = False
@@ -746,7 +736,7 @@ class USFMEditWindow( TextEditWindowAddon, InternalBibleResourceWindowAddon, Chi
                     if line[0] == '\\':
                         marker = line.split( None, 1)[0][1:] # First token, but without the first (backslash) character
                         #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, "  Found marker: {!r}".format( marker ) )
-                        if marker not in usfm_markers_py:
+                        if not usfm_markers_py.is_valid_marker( marker ):
                             errorMessage = _("Not a recognized USFM marker {!r}").format( marker )
                             break
                     else:
@@ -871,7 +861,7 @@ class USFMEditWindow( TextEditWindowAddon, InternalBibleResourceWindowAddon, Chi
                 if (DEBUGGING_THIS_MODULE) or BibleOrgSysGlobals.verbosityLevel >= 1:
                     vPrint( 'Quiet', DEBUGGING_THIS_MODULE, f"  getBookDataFromDisk error: {err}" )
                 #return None
-                uNumber, uAbbrev = bos_books_codes_py.bos_book_code_to_usfm_num_str_py(BBB), bos_books_codes_py.usfm_abbrev_to_bos_book_code_py(BBB)
+                uNumber, uAbbrev = bos_books_codes_py.bos_book_code_to_usfm_num_str(BBB), bos_books_codes_py.bos_book_code_to_usfm_abbrev(BBB)
                 if uNumber is None or uAbbrev is None: self.bookFilename = None
                 else: self.bookFilename = f'{uNumber}-{uAbbrev}.USFM'
             if self.bookFilename:
@@ -1218,7 +1208,7 @@ class USFMEditWindow( TextEditWindowAddon, InternalBibleResourceWindowAddon, Chi
         else: # it must be a real verse key
             assert isinstance( newReferenceVerseKey, SimpleVerseKey )
             refBBB, refC, refV, refS = newReferenceVerseKey.getBCVS()
-            newBBB, C, V, S = self.BibleOrganisationalSystem.convertFromReferenceVersification( refBBB, refC, refV, refS )
+            newBBB, C, V, S = convertVersification( self.BibleOrganisationalSystem.convertFromReferenceVersification, refBBB, refC, refV, refS )
             newVerseKey = SimpleVerseKey( newBBB, C, V, S )
             self.setCurrentVerseKey( newVerseKey )
             #if newBBB == 'PSA': assert False, "We want to stop here"
@@ -1259,7 +1249,7 @@ class USFMEditWindow( TextEditWindowAddon, InternalBibleResourceWindowAddon, Chi
             self.editStatus = 'Editable'
             self.bookText = self.getBookDataFromDisk( newBBB )
             if self.bookText is None:
-                uNumber, uAbbrev = bos_books_codes_py.bos_book_code_to_usfm_num_str_py(newBBB), bos_books_codes_py.usfm_abbrev_to_bos_book_code_py(newBBB)
+                uNumber, uAbbrev = bos_books_codes_py.bos_book_code_to_usfm_num_str(newBBB), bos_books_codes_py.bos_book_code_to_usfm_abbrev(newBBB)
                 if uNumber is None or uAbbrev is None: # no use asking about creating the book
                     # NOTE: I think we've already shown this error in getBookDataFromDisk()
                     #showError( self, APP_NAME, _("Couldn't determine USFM filename for {!r} book").format( newBBB ) )
@@ -1528,7 +1518,7 @@ class USFMEditWindow( TextEditWindowAddon, InternalBibleResourceWindowAddon, Chi
         Returns a single UPPERCASE character
             'N' (no), 'Y' (yes), 'A' (all), or 'S' (stop).
         """
-        rcd = ReplaceConfirmDialog( self, theApp, ref, contextBefore, ourFindText, contextAfter, willBeText, haveUndosFlag, _("Replace {!r}?").format( ourFindText ) )
+        rcd = ReplaceConfirmDialog( self, BiblelatorGlobals.theApp, ref, contextBefore, ourFindText, contextAfter, willBeText, haveUndosFlag, _("Replace {!r}?").format( ourFindText ) )
         if rcd.result is None: rcd.result = 'N' # ESC pressed
         assert rcd.result in 'YNASU'
         return rcd.result
@@ -1587,7 +1577,7 @@ class USFMEditWindow( TextEditWindowAddon, InternalBibleResourceWindowAddon, Chi
             if ynd.result != True: return
             self.setWindowGroup( BIBLE_GROUP_CODES[0] )
         assert self._groupCode == BIBLE_GROUP_CODES[0] # In first/default BCV group
-        uEW = USFMEditWindow( theApp, self.internalBible, editMode=self.editMode )
+        uEW = USFMEditWindow( BiblelatorGlobals.theApp, self.internalBible, editMode=self.editMode )
         #if windowGeometry: uEW.geometry( windowGeometry )
         uEW.windowType = self.windowType # override the default
         uEW.moduleID = self.moduleID
@@ -1620,7 +1610,7 @@ class USFMEditWindow( TextEditWindowAddon, InternalBibleResourceWindowAddon, Chi
             self.setWindowGroup( BIBLE_GROUP_CODES[0] )
         assert self._groupCode == BIBLE_GROUP_CODES[0] # In first/default BCV group
         for j in range( 1, len(BIBLE_GROUP_CODES) ):
-            uEW = USFMEditWindow( theApp, self.internalBible, editMode=self.editMode )
+            uEW = USFMEditWindow( BiblelatorGlobals.theApp, self.internalBible, editMode=self.editMode )
             #if windowGeometry: uEW.geometry( windowGeometry )
             uEW.windowType = self.windowType # override the default
             uEW.moduleID = self.moduleID
@@ -1652,7 +1642,7 @@ class USFMEditWindow( TextEditWindowAddon, InternalBibleResourceWindowAddon, Chi
             if ynd.result != True: return
             self.setWindowGroup( BIBLE_GROUP_CODES[0] )
         assert self._groupCode == BIBLE_GROUP_CODES[0] # In first/default BCV group
-        BRCW = BibleReferenceCollectionWindow( theApp, self.internalBible )
+        BRCW = BibleReferenceCollectionWindow( BiblelatorGlobals.theApp, self.internalBible )
         #if windowGeometry: uEW.geometry( windowGeometry )
         #BRCW.windowType = self.windowType # override the default
         BRCW.moduleID = self.moduleID
@@ -1679,7 +1669,7 @@ class USFMEditWindow( TextEditWindowAddon, InternalBibleResourceWindowAddon, Chi
             vPrint( 'Quiet', DEBUGGING_THIS_MODULE, "_doViewSettings()" )
             BiblelatorGlobals.theApp.setDebugText( "_doViewSettings…" )
 
-        tEW = TextEditWindow( theApp )
+        tEW = TextEditWindow( BiblelatorGlobals.theApp )
         #if windowGeometry: tEW.geometry( windowGeometry )
         if not tEW.setFilepath( self.settings.settingsFilepath ) \
         or not tEW.loadText():
@@ -1703,7 +1693,7 @@ class USFMEditWindow( TextEditWindowAddon, InternalBibleResourceWindowAddon, Chi
             vPrint( 'Never', DEBUGGING_THIS_MODULE, "_doViewLog()" )
         if DEBUGGING_THIS_MODULE: BiblelatorGlobals.theApp.setDebugText( "_doViewLog…" )
 
-        tEW = TextEditWindow( theApp )
+        tEW = TextEditWindow( BiblelatorGlobals.theApp )
         #if windowGeometry: tEW.geometry( windowGeometry )
         if not tEW.setFilepath( getChangeLogFilepath( BiblelatorGlobals.theApp.loggingFolderpath, self.projectName ) ) \
         or not tEW.loadText():
@@ -1808,8 +1798,7 @@ def fullDemo() -> None:
 # end of USFMEditWindow.fullDemo
 
 if __name__ == '__main__':
-    from multiprocessing import set_start_method, freeze_support
-    set_start_method('fork') # The default was changed on POSIX systems from 'fork' to 'forkserver' in Python3.14
+    from multiprocessing import freeze_support
     freeze_support() # Multiprocessing support for frozen Windows executables
 
     # Configure basic set-up

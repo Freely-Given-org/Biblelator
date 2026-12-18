@@ -6,22 +6,11 @@
 #
 # Bible Find/REPlace/EXtract program
 #
-# Copyright (C) 2018-2020 Robert Hunt
+# Copyright (C) 2018-2026 Robert Hunt
 # Author: Robert Hunt <Freely.Given.org+Biblelator@gmail.com>
-# License: See gpl-3.0.txt
-#
-#   This program is free software: you can redistribute it and/or modify
-#   it under the terms of the GNU General Public License as published by
-#   the Free Software Foundation, either version 3 of the License, or
-#   (at your option) any later version.
-#
-#   This program is distributed in the hope that it will be useful,
-#   but WITHOUT ANY WARRANTY; without even the implied warranty of
-#   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#   GNU General Public License for more details.
-#
-#   You should have received a copy of the GNU General Public License
-#   along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 """
 Tabbed dialog box to allow viewing of various BOS (Bible Organisational System) subsystems
@@ -61,7 +50,7 @@ if __name__ == '__main__':
     aboveAboveFolderpath = os.path.dirname( os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) ) )
     if aboveAboveFolderpath not in sys.path:
         sys.path.insert( 0, aboveAboveFolderpath )
-from Biblelator.BiblelatorGlobals import DEFAULT, tkSTART, MAX_PSEUDOVERSES, errorBeep, \
+from Biblelator.BiblelatorGlobals import DEFAULT, makeSafeProgramName, tkSTART, MAX_PSEUDOVERSES, errorBeep, \
         DATAFILES_FOLDERPATH, \
         DATA_SUBFOLDER_NAME, LOGGING_SUBFOLDER_NAME, SETTINGS_SUBFOLDER_NAME, \
         DEFAULT_KEY_BINDING_DICT, \
@@ -86,10 +75,10 @@ from Biblelator.Windows.TextEditWindow import TextEditWindow
 #from ESFMEditWindow import ESFMEditWindow
 
 
-LAST_MODIFIED_DATE = '2026-10-06' # by RJH
+LAST_MODIFIED_DATE = '2026-12-18' # by Claude for RJH
 SHORT_PROGRAM_NAME = "FRepEx"
 PROGRAM_NAME = "Bible Find/REPlace/EXtract"
-PROGRAM_VERSION = '0.00' # Separate versioning from Biblelator
+PROGRAM_VERSION = '0.01' # Separate versioning from Biblelator
 PROGRAM_NAME_VERSION = f'{SHORT_PROGRAM_NAME} v{PROGRAM_VERSION}'
 
 DEBUGGING_THIS_MODULE = False
@@ -249,7 +238,7 @@ class FRepEx( Frame ):
         self.bookNumberTable = {}
         for j,BBB in enumerate(self.genericBookList):
             k = j + 1 - self.offsetGenesis
-            nBBB = bos_books_codes_py.get_reference_number_py( BBB )
+            nBBB = bos_books_codes_py.get_reference_number( BBB )
             #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, BBB, nBBB )
             self.bookNumberTable[k] = BBB
             self.bookNumberTable[BBB] = k
@@ -638,7 +627,7 @@ class FRepEx( Frame ):
         # Bible books codes page
         if (DEBUGGING_THIS_MODULE) or BibleOrgSysGlobals.verbosityLevel >= 1:
             vPrint( 'Quiet', DEBUGGING_THIS_MODULE, "Create codes page" )
-        self.BibleBooksCodesList = bos_books_codes_py.get_all_bos_book_codes_py()
+        self.BibleBooksCodesList = bos_books_codes_py.get_all_bos_book_codes()
         self.codesPage = Frame( self.notebook )
         codesLabel = Label( self.codesPage, text="Books Codes ({})".format( len(self.BibleBooksCodesList) ) )
         codesLabel.grid( row=0, column=0, columnspan=2 )
@@ -1227,17 +1216,18 @@ class FRepEx( Frame ):
 
         if (DEBUGGING_THIS_MODULE) or BibleOrgSysGlobals.debugFlag or BibleOrgSysGlobals.verbosityLevel >= 5:
             dPrint( 'Never', DEBUGGING_THIS_MODULE, "code cursel", repr(self.codesListbox.curselection()) )
+        if not self.codesListbox.curselection(): return # This is also called when the selection moves to another list
         index = int( self.codesListbox.curselection()[0] ) # Top one selected
         self.BBB = self.codesListbox.get( index )
-        codeDict =  bos_books_codes_py.get_full_entry( self.BBB )
+        codeDict =  bos_books_codes_py.get_full_bookcodes_entry( self.BBB )
 
         # Clear the text box
         self.codeTextBox.configure( state=tk.NORMAL )
         self.codeTextBox.delete( tkSTART, tk.END )
         self.codeTextBox.insert( tk.END, '{} (#{})\n\n'.format( self.BBB, codeDict['referenceNumber'] ) )
-        self.codeTextBox.insert( tk.END, '{}\n\n'.format( codeDict['nameEnglish'] ) )
+        self.codeTextBox.insert( tk.END, '{}\n\n'.format( codeDict['bookNameEnglishGuide'] ) )
         for field,value in sorted( codeDict.items() ):
-            if field not in ( 'referenceNumber', 'nameEnglish', ):
+            if field not in ( 'referenceNumber', 'bookNameEnglishGuide', ):
                 self.codeTextBox.insert( tk.END, '{}:\t{}\n'.format( field, value ) )
     # end of FRepEx.gotoNewCode
 
@@ -1279,6 +1269,7 @@ class FRepEx( Frame ):
 
         if (DEBUGGING_THIS_MODULE) or BibleOrgSysGlobals.verbosityLevel >= 1:
             vPrint( 'Quiet', DEBUGGING_THIS_MODULE, "punct cursel", repr(self.punctuationsListbox.curselection()) )
+        if not self.punctuationsListbox.curselection(): return # This is also called when the selection moves to another list
         index = int( self.punctuationsListbox.curselection()[0] ) # Top one selected
         self.punctuationSystemName = self.punctuationsListbox.get( index )
         punctuationDict =  self.BiblePunctuationSystems.getPunctuationSystem( self.punctuationSystemName )
@@ -1331,6 +1322,7 @@ class FRepEx( Frame ):
 
         if (DEBUGGING_THIS_MODULE) or BibleOrgSysGlobals.verbosityLevel >= 1:
             vPrint( 'Quiet', DEBUGGING_THIS_MODULE, "vers cursel", repr(self.versificationsListbox.curselection()) )
+        if not self.versificationsListbox.curselection(): return # This is also called when the selection moves to another list
         index = int( self.versificationsListbox.curselection()[0] ) # Top one selected
         self.versificationSystemName = self.versificationsListbox.get( index )
         versificationSystem =  self.BibleVersificationsSystems.getVersificationSystem( self.versificationSystemName )
@@ -1380,6 +1372,8 @@ class FRepEx( Frame ):
             fnPrint( DEBUGGING_THIS_MODULE, "gotoNewMapping( {} )".format( event ) )
         if DEBUGGING_THIS_MODULE: self.setDebugText( "gotoNewMapping…" )
         #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, 'You selected items: %s'%[self.mappingsListbox.get(int(i)) for i in self.mappingsListbox.curselection()] )
+
+        if not self.mappingsListbox.curselection(): return # This is also called when the selection moves to another list
 
         index = int( self.mappingsListbox.curselection()[0] ) # Top one selected
         self.mappingSystemName = self.mappingsListbox.get( index )
@@ -1433,6 +1427,7 @@ class FRepEx( Frame ):
 
         if (DEBUGGING_THIS_MODULE) or BibleOrgSysGlobals.verbosityLevel >= 1:
             vPrint( 'Quiet', DEBUGGING_THIS_MODULE, "order cursel", repr(self.ordersListbox.curselection()) )
+        if not self.ordersListbox.curselection(): return # This is also called when the selection moves to another list
         index = int( self.ordersListbox.curselection()[0] ) # Top one selected
         self.orderSystemName = self.ordersListbox.get( index )
         orderSystem =  self.BibleOrdersSystems.getBookOrderSystem( self.orderSystemName )
@@ -1485,6 +1480,7 @@ class FRepEx( Frame ):
 
         if (DEBUGGING_THIS_MODULE) or BibleOrgSysGlobals.verbosityLevel >= 1:
             vPrint( 'Quiet', DEBUGGING_THIS_MODULE, "name cursel", repr(self.namesListbox.curselection()) )
+        if not self.namesListbox.curselection(): return # This is also called when the selection moves to another list
         index = int( self.namesListbox.curselection()[0] ) # Top one selected
         self.nameSystemName = self.namesListbox.get( index )
         nameSystem =  self.BibleNamesSystems.getBooksNamesSystem( self.nameSystemName )
@@ -1534,6 +1530,8 @@ class FRepEx( Frame ):
             fnPrint( DEBUGGING_THIS_MODULE, "gotoNewOrganisation( {} )".format( event ) )
         if DEBUGGING_THIS_MODULE: self.setDebugText( "gotoNewOrganisation…" )
         #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, 'You selected items: %s'%[self.organisationsListbox.get(int(i)) for i in self.organisationsListbox.curselection()] )
+
+        if not self.organisationsListbox.curselection(): return # This is also called when the selection moves to another list
 
         index = int( self.organisationsListbox.curselection()[0] ) # Top one selected
         self.organisationSystemName = self.organisationsListbox.get( index )
@@ -1585,6 +1583,8 @@ class FRepEx( Frame ):
         if DEBUGGING_THIS_MODULE: self.setDebugText( "gotoNewReference…" )
         #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, 'You selected items: %s'%[self.referencesListbox.get(int(i)) for i in self.referencesListbox.curselection()] )
 
+        if not self.referencesListbox.curselection(): return # This is also called when the selection moves to another list
+
         index = int( self.referencesListbox.curselection()[0] ) # Top one selected
         self.referenceSystemName = self.referencesListbox.get( index )
         referenceSystem =  self.BibleReferenceSystems.getReferenceSystem( self.referenceSystemName )
@@ -1635,6 +1635,8 @@ class FRepEx( Frame ):
         if DEBUGGING_THIS_MODULE: self.setDebugText( "gotoNewStylesheet…" )
         #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, 'You selected items: %s'%[self.stylesheetsListbox.get(int(i)) for i in self.stylesheetsListbox.curselection()] )
 
+        if not self.stylesheetsListbox.curselection(): return # This is also called when the selection moves to another list
+
         index = int( self.stylesheetsListbox.curselection()[0] ) # Top one selected
         self.stylesheetSystemName = self.stylesheetsListbox.get( index )
         stylesheetSystem =  self.BibleStylesheetsSystems.getStylesheetSystem( self.stylesheetSystemName )
@@ -1681,7 +1683,7 @@ class FRepEx( Frame ):
         if DEBUGGING_THIS_MODULE: self.setDebugText( "_doViewLog…" )
 
         self.setWaitStatus( _("_doViewLog…") )
-        filename = f"{makeSafeProgramName(PROGRAM_NAME)}_log.txt"
+        filename = f"{makeSafeProgramName(SHORT_PROGRAM_NAME)}_log.txt"
         tEW = TextEditWindow( self )
         #if windowGeometry: tEW.geometry( windowGeometry )
         if not tEW.setPathAndFile( self.loggingFolderpath, filename ) \
@@ -2000,6 +2002,8 @@ def main( homeFolderpath, loggingFolderpath ) -> None:
 def run() -> None:
     """
     """
+    if sys.platform == 'linux': # Python 3.12 and 3.13 default to 'fork', which can deadlock with the BibleOrgSys Rust extension
+        multiprocessing.set_start_method( 'forkserver' )
     multiprocessing.freeze_support() # Multiprocessing support for frozen Windows executables
 
     # Configure basic set-up

@@ -6,22 +6,11 @@
 #
 # Bible reference collection for Biblelator Bible display/editing
 #
-# Copyright (C) 2015-2022 Robert Hunt
+# Copyright (C) 2015-2026 Robert Hunt
 # Author: Robert Hunt <Freely.Given.org+Biblelator@gmail.com>
-# License: See gpl-3.0.txt
-#
-#   This program is free software: you can redistribute it and/or modify
-#   it under the terms of the GNU General Public License as published by
-#   the Free Software Foundation, either version 3 of the License, or
-#   (at your option) any later version.
-#
-#   This program is distributed in the hope that it will be useful,
-#   but WITHOUT ANY WARRANTY; without even the implied warranty of
-#   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#   GNU General Public License for more details.
-#
-#   You should have received a copy of the GNU General Public License
-#   along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 """
 Boxes, Frames, and Windows to allow display and manipulation of
@@ -46,6 +35,7 @@ from BibleOrgSys.Reference.BibleOrganisationalSystems import BibleOrganisational
 
 # Biblelator imports
 if __name__ == '__main__':
+    import os.path
     import sys
     aboveAboveFolderpath = os.path.dirname( os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) ) )
     if aboveAboveFolderpath not in sys.path:
@@ -55,16 +45,16 @@ from Biblelator.BiblelatorGlobals import DEFAULT, tkBREAK, \
         BIBLE_GROUP_CODES, BIBLE_CONTEXT_VIEW_MODES, BIBLE_FORMAT_VIEW_MODES, MAX_PSEUDOVERSES, \
         INITIAL_REFERENCE_COLLECTION_SIZE, MINIMUM_REFERENCE_COLLECTION_SIZE, MAXIMUM_REFERENCE_COLLECTION_SIZE, \
         parseWindowSize
-from Biblelator.Helpers.BiblelatorHelpers import mapReferencesVerseKey, handleInternalBibles
+from Biblelator.Helpers.BiblelatorHelpers import convertVersification, mapReferencesVerseKey, handleInternalBibles
 from Biblelator.Windows.ChildWindows import ChildWindow
 from Biblelator.Windows.BibleResourceWindows import BibleResourceWindowAddon
-from Biblelator.Windows.TextBoxes import BibleBoxAddon
+from Biblelator.Windows.TextBoxes import BText, BibleBoxAddon
 
 
-LAST_MODIFIED_DATE = '2026-10-06' # by RJH
+LAST_MODIFIED_DATE = '2026-12-18' # by Claude for RJH
 SHORT_PROGRAM_NAME = "BibleReferenceCollection"
 PROGRAM_NAME = "Biblelator Bible Reference Collection"
-PROGRAM_VERSION = '0.46'
+PROGRAM_VERSION = '0.47'
 PROGRAM_NAME_VERSION = f'{PROGRAM_NAME} v{PROGRAM_VERSION}'
 
 DEBUGGING_THIS_MODULE = False
@@ -184,7 +174,7 @@ class BibleReferenceBox( Frame, BibleBoxAddon ):
         if (DEBUGGING_THIS_MODULE) or BibleOrgSysGlobals.debugFlag:
             fnPrint( DEBUGGING_THIS_MODULE, "BibleReferenceBox.gotoBCV( {} {}:{} from {} )".format( BBB, C, V, self.currentVerseKey ) )
         # We really need to convert versification systems here
-        adjBBB, adjC, adjV, adjS = self.BibleOrganisationalSystem.convertToReferenceVersification( BBB, C, V )
+        adjBBB, adjC, adjV, adjS = convertVersification( self.BibleOrganisationalSystem.convertToReferenceVersification, BBB, C, V )
         self.parentWindow.gotoGroupBCV( self._groupCode, adjBBB, adjC, adjV ) # then the App will update me by calling updateShownBCV
     # end of BibleReferenceBox.gotoBCV
 
@@ -257,7 +247,7 @@ class BibleReferenceBox( Frame, BibleBoxAddon ):
             assert isinstance( referenceVerse, SimpleVerseKey )
 
             refBBB, refC, refV, refS = referenceVerse.getBCVS()
-            BBB, C, V, S = self.BibleOrganisationalSystem.convertFromReferenceVersification( refBBB, refC, refV, refS )
+            BBB, C, V, S = convertVersification( self.BibleOrganisationalSystem.convertFromReferenceVersification, refBBB, refC, refV, refS )
             newVerseKey = SimpleVerseKey( BBB, C, V, S )
             #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, "       newVK", newVerseKey )
 
@@ -575,7 +565,7 @@ class BibleReferenceCollectionWindow( ChildWindow, BibleResourceWindowAddon ):
             assert isinstance( newReferenceVerseKey, SimpleVerseKey )
 
         refBBB, refC, refV, refS = newReferenceVerseKey.getBCVS()
-        BBB, C, V, S = self.BibleOrganisationalSystem.convertFromReferenceVersification( refBBB, refC, refV, refS )
+        BBB, C, V, S = convertVersification( self.BibleOrganisationalSystem.convertFromReferenceVersification, refBBB, refC, refV, refS )
         newVerseKey = SimpleVerseKey( BBB, C, V, S )
 
         self.updateShownReferences( mapReferencesVerseKey( newVerseKey ) )
@@ -713,8 +703,7 @@ def fullDemo() -> None:
 # end of BibleReferenceCollection.fullDemo
 
 if __name__ == '__main__':
-    from multiprocessing import set_start_method, freeze_support
-    set_start_method('fork') # The default was changed on POSIX systems from 'fork' to 'forkserver' in Python3.14
+    from multiprocessing import freeze_support
     freeze_support() # Multiprocessing support for frozen Windows executables
 
     # Configure basic set-up

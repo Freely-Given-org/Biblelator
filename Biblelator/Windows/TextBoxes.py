@@ -6,22 +6,11 @@
 #
 # Base of various textboxes for use as widgets and base classes in various windows.
 #
-# Copyright (C) 2013-2022 Robert Hunt
+# Copyright (C) 2013-2026 Robert Hunt
 # Author: Robert Hunt <Freely.Given.org+Biblelator@gmail.com>
-# License: See gpl-3.0.txt
-#
-#   This program is free software: you can redistribute it and/or modify
-#   it under the terms of the GNU General Public License as published by
-#   the Free Software Foundation, either version 3 of the License, or
-#   (at your option) any later version.
-#
-#   This program is distributed in the hope that it will be useful,
-#   but WITHOUT ANY WARRANTY; without even the implied warranty of
-#   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#   GNU General Public License for more details.
-#
-#   You should have received a copy of the GNU General Public License
-#   along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 """
 Base widgets to allow display and manipulation of
@@ -137,10 +126,10 @@ from Biblelator.BiblelatorGlobals import APP_NAME, tkSTART, DEFAULT, errorBeep, 
 from Biblelator.Dialogs.BiblelatorSimpleDialogs import showError, showInfo
 
 
-LAST_MODIFIED_DATE = '2026-10-06' # by RJH
+LAST_MODIFIED_DATE = '2026-12-18' # by Claude for RJH
 SHORT_PROGRAM_NAME = "BiblelatorTextBoxes"
 PROGRAM_NAME = "Biblelator specialised text widgets"
-PROGRAM_VERSION = '0.47'
+PROGRAM_VERSION = '0.48'
 PROGRAM_NAME_VERSION = f'{PROGRAM_NAME} v{PROGRAM_VERSION}'
 
 DEBUGGING_THIS_MODULE = False
@@ -337,6 +326,7 @@ class HTMLTextBox( BText ):
         while '  ' in remainingText: remainingText = remainingText.replace( '  ', ' ' )
 
         currentFormatTags, currentHTMLTags = [], []
+        HTMLTag = None # In case there's text before the first tag
         #first = True
         while remainingText:
             #try: vPrint( 'Quiet', DEBUGGING_THIS_MODULE, "  Remaining: {}".format( repr(remainingText) ) )
@@ -1579,7 +1569,7 @@ class BibleBoxAddon():
         Note that BibleFind works on the imported files,
             so it can work from any box or window that has an internalBible.
         """
-        from BiblelatorDialogs import GetBibleFindTextDialog
+        from Biblelator.Dialogs.BiblelatorDialogs import GetBibleFindTextDialog
 
         BiblelatorGlobals.theApp.logUsage( PROGRAM_NAME, DEBUGGING_THIS_MODULE, 'BibleBoxAddon doBibleFind' )
         if (DEBUGGING_THIS_MODULE) or BibleOrgSysGlobals.verbosityLevel >= 5:
@@ -1612,7 +1602,7 @@ class BibleBoxAddon():
             invokes the actual search (or redoes the search)
             assuming that the search parameters are already defined.
         """
-        from ChildWindows import FindResultWindow
+        from Biblelator.Windows.ChildWindows import FindResultWindow
 
         BiblelatorGlobals.theApp.logUsage( PROGRAM_NAME, DEBUGGING_THIS_MODULE, 'BibleBoxAddon doActualBibleFind' )
         if (DEBUGGING_THIS_MODULE) or BibleOrgSysGlobals.verbosityLevel >= 5:
@@ -3219,8 +3209,7 @@ def fullDemo() -> None:
 # end of TextBoxes.fullDemo
 
 if __name__ == '__main__':
-    from multiprocessing import set_start_method, freeze_support
-    set_start_method('fork') # The default was changed on POSIX systems from 'fork' to 'forkserver' in Python3.14
+    from multiprocessing import freeze_support
     freeze_support() # Multiprocessing support for frozen Windows executables
 
     # Configure basic set-up

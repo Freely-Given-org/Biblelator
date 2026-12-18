@@ -6,22 +6,11 @@
 #
 # Functions to support the autocomplete function in text editors
 #
-# Copyright (C) 2016-2022 Robert Hunt
+# Copyright (C) 2016-2026 Robert Hunt
 # Author: Robert Hunt <Freely.Given.org+Biblelator@gmail.com>
-# License: See gpl-3.0.txt
-#
-#   This program is free software: you can redistribute it and/or modify
-#   it under the terms of the GNU General Public License as published by
-#   the Free Software Foundation, either version 3 of the License, or
-#   (at your option) any later version.
-#
-#   This program is distributed in the hope that it will be useful,
-#   but WITHOUT ANY WARRANTY; without even the implied warranty of
-#   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#   GNU General Public License for more details.
-#
-#   You should have received a copy of the GNU General Public License
-#   along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 """
 Autocomplete is the ability to pop-up a little window of suggested word completions
@@ -46,6 +35,7 @@ if __name__ == '__main__':
     aboveAboveFolderpath = os.path.dirname( os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) ) )
     if aboveAboveFolderpath not in sys.path:
         sys.path.insert( 0, aboveAboveFolderpath )
+from Biblelator import BiblelatorGlobals
 from Biblelator.Windows.TextBoxes import TRAILING_SPACE_SUBSTITUTE, MULTIPLE_SPACE_SUBSTITUTE
 
 # BibleOrgSys imports
@@ -53,12 +43,13 @@ from BibleOrgSys import BibleOrgSysGlobals
 from BibleOrgSys.BibleOrgSysGlobals import fnPrint, vPrint, dPrint, LARGE_DUMMY_VALUE
 #from BibleOrgSys.Internals.InternalBibleInternals import BOS_PRINTABLE_MARKERS, BOS_EXTRA_TYPES
 # from BibleOrgSys.Reference.USFM3Markers import USFM_PRINTABLE_MARKERS
+import usfm_markers_py
 from usfm_markers_py import USFM_PRINTABLE_MARKERS
 
-LAST_MODIFIED_DATE = '2026-10-06' # by RJH
+LAST_MODIFIED_DATE = '2026-12-18' # by Claude for RJH
 SHORT_PROGRAM_NAME = "AutocompleteFunctions"
 PROGRAM_NAME = "Biblelator Autocomplete Functions"
-PROGRAM_VERSION = '0.46'
+PROGRAM_VERSION = '0.47'
 PROGRAM_NAME_VERSION = f'{PROGRAM_NAME} v{PROGRAM_VERSION}'
 
 DEBUGGING_THIS_MODULE = False
@@ -148,6 +139,18 @@ def setAutocompleteWords( editWindowObject, wordList, append=False ):
 
 
 internalMarkers = None
+
+def loadInternalMarkers() -> None:
+    """
+    Set up the above list (if it's not already done).
+    """
+    global internalMarkers
+    if internalMarkers is None: # Get our list of markers -- note that the more common note markers are first
+        internalMarkers = usfm_markers_py.get_note_markers_list() \
+            + usfm_markers_py.get_character_markers_list( include_backslash=False, include_end_markers=False, include_nested_markers=True, expand_numberable_markers=True )
+        internalMarkers = ['\\'+marker for marker in internalMarkers]
+# end of AutocompleteFunctions.loadInternalMarkers
+
 
 def countBookWords( BBB, internalBible, filename, isCurrentBook, internalMarkers ):
     """
@@ -341,7 +344,8 @@ def loadBibleBookAutocompleteWords( editWindowObject ):
     for BBB2,filename in editWindowObject.internalBible.maximumPossibleFilenameTuples:
         if BBB2 == currentBBB: foundFilename = filename; break
 
-    wordCountResults = countBookWords( currentBBB, editWindowObject.internalBible, foundFilename, False )
+    loadInternalMarkers()
+    wordCountResults = countBookWords( currentBBB, editWindowObject.internalBible, foundFilename, False, internalMarkers )
     #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, 'wordCountResults', len(wordCountResults) )
 
     # Would be nice to load current book first, but we don't know it yet
@@ -388,11 +392,7 @@ def loadBibleAutocompleteWords( editWindowObject ):
         vPrint( 'Quiet', DEBUGGING_THIS_MODULE, "AutocompleteFunctions.loadBibleAutocompleteWords()" )
         BiblelatorGlobals.theApp.setDebugText( "loadBibleAutocompleteWords…" )
 
-    global internalMarkers
-    if internalMarkers is None: # Get our list of markers -- note that the more common note markers are first
-        internalMarkers = usfm_markers_py.getNoteMarkersList() \
-            + usfm_markers_py.getCharacterMarkersList( include_backslash=False, include_end_markers=False, include_nested_markers=True, expand_numberable_markers=True )
-        internalMarkers = ['\\'+marker for marker in internalMarkers]
+    loadInternalMarkers()
 
     BiblelatorGlobals.theApp.setWaitStatus( _("Loading {} Bible words…").format( editWindowObject.projectName ) )
     currentBBB = editWindowObject.currentVerseKey.getBBB()
@@ -421,7 +421,7 @@ def loadBibleAutocompleteWords( editWindowObject ):
             for BBB,filename in editWindowObject.internalBible.maximumPossibleFilenameTuples:
                 #if BibleOrgSysGlobals.verbosityLevel>1 or BibleOrgSysGlobals.debugFlag:
                     #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, _("  USFMBible: Loading {} from {} from {}…").format( BBB, editWindowObject.internalBible.getAName(), editWindowObject.internalBible.sourceFolder ) )
-                bookWordCounts[BBB] = countBookWords( BBB, editWindowObject.internalBible, filename, BBB==currentBBB ) # also saves it
+                bookWordCounts[BBB] = countBookWords( BBB, editWindowObject.internalBible, filename, BBB==currentBBB, internalMarkers ) # also saves it
     else:
         logging.critical( "Autocomplete: " + _("No books to load in folder '{}'!").format( editWindowObject.internalBible.sourceFolder ) )
 
@@ -934,8 +934,7 @@ def fullDemo() -> None:
 # end of AutocompleteFunctions.fullDemo
 
 if __name__ == '__main__':
-    from multiprocessing import set_start_method, freeze_support
-    set_start_method('fork') # The default was changed on POSIX systems from 'fork' to 'forkserver' in Python3.14
+    from multiprocessing import freeze_support
     freeze_support() # Multiprocessing support for frozen Windows executables
 
     # Configure basic set-up

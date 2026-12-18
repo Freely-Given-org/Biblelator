@@ -1,4 +1,4 @@
-_pycache__/
+__pycache__/
 *.pyc
 *.o
 *.snap
@@ -27,4 +27,5 @@ snap/
 .vscode/
 Biblelator.egg-info/
 Biblelator.kdev4
+Biblelator.lock
 sonar-project.properties

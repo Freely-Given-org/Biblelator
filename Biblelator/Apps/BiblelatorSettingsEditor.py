@@ -6,22 +6,11 @@
 #
 # BOS (Bible Organisational System) manager program
 #
-# Copyright (C) 2016-2020 Robert Hunt
+# Copyright (C) 2016-2026 Robert Hunt
 # Author: Robert Hunt <Freely.Given.org+Biblelator@gmail.com>
-# License: See gpl-3.0.txt
-#
-#   This program is free software: you can redistribute it and/or modify
-#   it under the terms of the GNU General Public License as published by
-#   the Free Software Foundation, either version 3 of the License, or
-#   (at your option) any later version.
-#
-#   This program is distributed in the hope that it will be useful,
-#   but WITHOUT ANY WARRANTY; without even the implied warranty of
-#   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#   GNU General Public License for more details.
-#
-#   You should have received a copy of the GNU General Public License
-#   along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 """
 Program to allow viewing of various BOS (Bible Organisational System) subsystems
@@ -39,18 +28,18 @@ from tkinter.ttk import Style, Frame, Button, Scrollbar, Label, Notebook
 from tkinter.scrolledtext import ScrolledText
 
 # BibleOrgSys imports
-sys.path.append( '../BibleOrgSys/' )
 from BibleOrgSys import BibleOrgSysGlobals
 from BibleOrgSys.BibleOrgSysGlobals import fnPrint, vPrint, dPrint
 from BibleOrgSys.Reference.BibleOrganisationalSystems import BibleOrganisationalSystem
 from BibleOrgSys.Reference.BibleStylesheets import BibleStylesheet
+import bos_books_codes_py
 
 # Biblelator imports
 if __name__ == '__main__':
     aboveAboveFolderpath = os.path.dirname( os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) ) )
     if aboveAboveFolderpath not in sys.path:
         sys.path.insert( 0, aboveAboveFolderpath )
-from Biblelator.BiblelatorGlobals import DEFAULT, tkSTART, MAX_RECENT_FILES, errorBeep, \
+from Biblelator.BiblelatorGlobals import DEFAULT, makeSafeProgramName, tkSTART, MAX_RECENT_FILES, errorBeep, \
         DATAFILES_FOLDERPATH, \
         DATA_SUBFOLDER_NAME, LOGGING_SUBFOLDER_NAME, SETTINGS_SUBFOLDER_NAME, \
         DEFAULT_KEY_BINDING_DICT, MAX_PSEUDOVERSES, \
@@ -69,10 +58,10 @@ from Biblelator.Windows.ChildWindows import ChildWindows
 from Biblelator.Windows.TextEditWindow import TextEditWindow
 
 
-LAST_MODIFIED_DATE = '2026-10-06' # by RJH
+LAST_MODIFIED_DATE = '2026-12-18' # by Claude for RJH
 SHORT_PROGRAM_NAME = "BiblelatorSettingsEditor"
 PROGRAM_NAME = "Biblelator Settings Editor"
-PROGRAM_VERSION = '0.46'
+PROGRAM_VERSION = '0.47'
 PROGRAM_NAME_VERSION = f'{SHORT_PROGRAM_NAME} v{PROGRAM_VERSION}'
 
 DEBUGGING_THIS_MODULE = False
@@ -226,7 +215,7 @@ class BiblelatorSettingsEditor( Frame ):
         self.bookNumberTable = {}
         for j,BBB in enumerate(self.genericBookList):
             k = j + 1 - self.offsetGenesis
-            nBBB = bos_books_codes_py.get_reference_number_py( BBB )
+            nBBB = bos_books_codes_py.get_reference_number( BBB )
             #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, BBB, nBBB )
             self.bookNumberTable[k] = BBB
             self.bookNumberTable[BBB] = k
@@ -755,7 +744,7 @@ class BiblelatorSettingsEditor( Frame ):
         try: self.lmVar.set( self.settings.data['Internet']['lastMessageNumberRead'] )
         except KeyError: self.lmVar.set( 0 )
         try: self.usVar.set( self.settings.data['Internet']['sendUsageStatistics'] == 'Enabled' )
-        except KeyError: self.suVar.set( True )
+        except KeyError: self.usVar.set( True )
         try: self.auVar.set( self.settings.data['Internet']['automaticUpdates'] == 'Enabled' )
         except KeyError: self.auVar.set( True )
         try: self.dvVar.set( self.settings.data['Internet']['useDevelopmentVersions'] == 'Enabled' )
@@ -1124,7 +1113,7 @@ class BiblelatorSettingsEditor( Frame ):
         if DEBUGGING_THIS_MODULE: self.setDebugText( "_doViewLog…" )
 
         self.setWaitStatus( _("_doViewLog…") )
-        filename = f"{makeSafeProgramName(PROGRAM_NAME)}_log.txt"
+        filename = f"{makeSafeProgramName(SHORT_PROGRAM_NAME)}_log.txt"
         tEW = TextEditWindow( self )
         #if windowGeometry: tEW.geometry( windowGeometry )
         if not tEW.setPathAndFile( self.loggingFolderpath, filename ) \
@@ -1444,6 +1433,8 @@ def main( homeFolderpath, loggingFolderpath ) -> None:
 def run() -> None:
     """
     """
+    if sys.platform == 'linux': # Python 3.12 and 3.13 default to 'fork', which can deadlock with the BibleOrgSys Rust extension
+        multiprocessing.set_start_method( 'forkserver' )
     multiprocessing.freeze_support() # Multiprocessing support for frozen Windows executables
 
     # Configure basic set-up

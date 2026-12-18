@@ -1,0 +1,69 @@
+name: Publish Python package
+
+# Uploads biblelator to PyPI when a GitHub release is published.
+# The version of BibleOrgSys that it needs must be published first: see Documentation/Publishing.md.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test package
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install virtual display
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+
+      - name: Build package
+        run: uv build
+
+      # This fails if the BibleOrgSys packages aren't on PyPI yet, and then nothing is uploaded.
+      # It uses pip because uv would use the settings in pyproject.toml (i.e., the local sources and exclude-newer).
+      - name: Test installing package with its dependencies from PyPI
+        run: |
+          uv venv --seed --python 3.12 "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --only-binary :all: dist/*.whl
+          xvfb-run -a "$RUNNER_TEMP/venv/bin/python" -I Tests/smokeTestInstalledPackage.py
+
+      - name: Save package
+        uses: actions/upload-artifact@v7
+        with:
+          name: biblelator
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    name: Publish package
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+
+    steps:
+      - name: Fetch package
+        uses: actions/download-artifact@v8
+        with:
+          name: biblelator
+          path: dist/
+
+      - name: Publish package to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/

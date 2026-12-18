@@ -6,22 +6,11 @@
 #
 # for Biblelator Bible display/editing
 #
-# Copyright (C) 2013-2022 Robert Hunt
+# Copyright (C) 2013-2026 Robert Hunt
 # Author: Robert Hunt <Freely.Given.org+Biblelator@gmail.com>
-# License: See gpl-3.0.txt
-#
-#   This program is free software: you can redistribute it and/or modify
-#   it under the terms of the GNU General Public License as published by
-#   the Free Software Foundation, either version 3 of the License, or
-#   (at your option) any later version.
-#
-#   This program is distributed in the hope that it will be useful,
-#   but WITHOUT ANY WARRANTY; without even the implied warranty of
-#   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#   GNU General Public License for more details.
-#
-#   You should have received a copy of the GNU General Public License
-#   along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 """
     parseAndApplySettings()
@@ -29,7 +18,7 @@
     getCurrentChildWindowSettings()
     saveNewWindowSetup()
     deleteExistingWindowSetup()
-    viewSettings()
+    viewSettings( theApp )
     writeSettingsFile()
     doSendUsageStatistics()
     fullDemo()
@@ -62,10 +51,10 @@ from Biblelator.Dialogs.BiblelatorDialogs import SaveWindowsLayoutNameDialog, De
 from Biblelator.Windows.TextEditWindow import TextEditWindow
 
 
-LAST_MODIFIED_DATE = '2026-10-06' # by RJH
+LAST_MODIFIED_DATE = '2026-12-18' # by Claude for RJH
 SHORT_PROGRAM_NAME = "BiblelatorSettingsFunctions"
 PROGRAM_NAME = "Biblelator Settings Functions"
-PROGRAM_VERSION = '0.47'
+PROGRAM_VERSION = '0.48'
 SettingsVersion = '0.47' # Only need to change this if the settings format has changed
 PROGRAM_NAME_VERSION = f'{SHORT_PROGRAM_NAME} v{PROGRAM_VERSION}'
 
@@ -664,26 +653,28 @@ def deleteExistingWindowSetup():
 
 
 
-def viewSettings():
+def viewSettings( theApp ):
     """
     Open a pop-up text window with the current settings displayed.
+
+    (The app is a parameter because our other programs, e.g., SwordManager, also use this.)
     """
     if (DEBUGGING_THIS_MODULE) or BibleOrgSysGlobals.debugFlag:
         fnPrint( DEBUGGING_THIS_MODULE, "viewSettings()" )
     if BibleOrgSysGlobals.debugFlag:
-        if DEBUGGING_THIS_MODULE: BiblelatorGlobals.theApp.setDebugText( "viewSettings" )
+        if DEBUGGING_THIS_MODULE: theApp.setDebugText( "viewSettings" )
 
-    tEW = TextEditWindow()
+    tEW = TextEditWindow( theApp )
     #if windowGeometry: tEW.geometry( windowGeometry )
-    if not tEW.setFilepath( BiblelatorGlobals.theApp.settings.settingsFilepath ) \
+    if not tEW.setFilepath( theApp.settings.settingsFilepath ) \
     or not tEW.loadText():
         tEW.doClose()
-        showError( BiblelatorGlobals.theApp, "Settings", _("Sorry, unable to open settings file") )
-        if BibleOrgSysGlobals.debugFlag: BiblelatorGlobals.theApp.setDebugText( "Failed viewSettings" )
+        showError( theApp, "Settings", _("Sorry, unable to open settings file") )
+        if BibleOrgSysGlobals.debugFlag: theApp.setDebugText( "Failed viewSettings" )
     else:
-        BiblelatorGlobals.theApp.childWindows.append( tEW )
-        if BibleOrgSysGlobals.debugFlag: BiblelatorGlobals.theApp.setDebugText( "Finished viewSettings" )
-    BiblelatorGlobals.theApp.setReadyStatus()
+        theApp.childWindows.append( tEW )
+        if BibleOrgSysGlobals.debugFlag: theApp.setDebugText( "Finished viewSettings" )
+    theApp.setReadyStatus()
 # end of viewSettings
 
 
@@ -883,7 +874,7 @@ def doSendUsageStatistics():
     filename = adjAppName + '_log.txt'
     #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, "zipF1", repr(BiblelatorGlobals.theApp.loggingFolderpath) )
     #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, "zipF2", repr(filename) )
-    for extension in BibleOrgSysGlobals.STANDARD_BACKUP_EXTENSIONS:
+    for extension in ('', '.bak', '.bak2', '.bak3', '.bak4'): # The file plus any made by BibleOrgSysGlobals.backupAnyExistingFile
         filepath = os.path.join( BiblelatorGlobals.theApp.loggingFolderpath, filename+extension )
         #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, "  zipF3", repr(filepath) )
         if os.path.exists( filepath ):
@@ -896,7 +887,7 @@ def doSendUsageStatistics():
     # Add settings file(s)
     #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, "zipF5", repr(BiblelatorGlobals.theApp.settings.settingsFilepath) )
     #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, "zipF6", repr(BiblelatorGlobals.theApp.settings.settingsFilename) )
-    for extension in BibleOrgSysGlobals.STANDARD_BACKUP_EXTENSIONS:
+    for extension in ('', '.bak', '.bak2', '.bak3', '.bak4'): # The file plus any made by BibleOrgSysGlobals.backupAnyExistingFile
         filepath = BiblelatorGlobals.theApp.settings.settingsFilepath+extension
         #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, "  zipF7", repr(filepath) )
         if os.path.exists( filepath ):
@@ -1026,8 +1017,7 @@ def fullDemo() -> None:
 # end of BiblelatorSettingsFunctions.fullDemo
 
 if __name__ == '__main__':
-    from multiprocessing import set_start_method, freeze_support
-    set_start_method('fork') # The default was changed on POSIX systems from 'fork' to 'forkserver' in Python3.14
+    from multiprocessing import freeze_support
     freeze_support() # Multiprocessing support for frozen Windows executables
 
     # Configure basic set-up

@@ -6,22 +6,11 @@
 #
 # The edit windows for Biblelator plain text editing
 #
-# Copyright (C) 2013-2020 Robert Hunt
+# Copyright (C) 2013-2026 Robert Hunt
 # Author: Robert Hunt <Freely.Given.org+Biblelator@gmail.com>
-# License: See gpl-3.0.txt
-#
-#   This program is free software: you can redistribute it and/or modify
-#   it under the terms of the GNU General Public License as published by
-#   the Free Software Foundation, either version 3 of the License, or
-#   (at your option) any later version.
-#
-#   This program is distributed in the hope that it will be useful,
-#   but WITHOUT ANY WARRANTY; without even the implied warranty of
-#   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#   GNU General Public License for more details.
-#
-#   You should have received a copy of the GNU General Public License
-#   along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 """
 A general window with one text box that has full editing functions,
@@ -51,10 +40,10 @@ if __name__ == '__main__':
     if aboveAboveFolderpath not in sys.path:
         sys.path.insert( 0, aboveAboveFolderpath )
 from Biblelator import BiblelatorGlobals
-from Biblelator.BiblelatorGlobals import APP_NAME, tkSTART, tkBREAK, DEFAULT, DATA_SUBFOLDER_NAME
+from Biblelator.BiblelatorGlobals import APP_NAME, makeSafeProgramName, tkSTART, tkBREAK, DEFAULT, DATA_SUBFOLDER_NAME
 from Biblelator.Dialogs.BiblelatorSimpleDialogs import showError, showInfo
 from Biblelator.Dialogs.BiblelatorDialogs import YesNoDialog, OkCancelDialog
-from Biblelator.Windows.TextBoxes import CustomText, TRAILING_SPACE_SUBSTITUTE, MULTIPLE_SPACE_SUBSTITUTE, \
+from Biblelator.Windows.TextBoxes import BEntry, CustomText, TRAILING_SPACE_SUBSTITUTE, MULTIPLE_SPACE_SUBSTITUTE, \
                                 DOUBLE_SPACE_SUBSTITUTE, ALL_POSSIBLE_SPACE_CHARS
 from Biblelator.Windows.ChildWindows import ChildWindow
 from Biblelator.Helpers.AutocorrectFunctions import setDefaultAutocorrectEntries # setAutocorrectEntries
@@ -63,10 +52,10 @@ from Biblelator.Helpers.AutocompleteFunctions import getCharactersBeforeCursor, 
                                 getWordBeforeSpace, addNewAutocompleteWord, acceptAutocompleteSelection
 
 
-LAST_MODIFIED_DATE = '2026-10-06' # by RJH
+LAST_MODIFIED_DATE = '2026-12-18' # by Claude for RJH
 SHORT_PROGRAM_NAME = "BiblelatorTextEditWindow"
 PROGRAM_NAME = "Biblelator Text Edit Window"
-PROGRAM_VERSION = '0.46'
+PROGRAM_VERSION = '0.47'
 PROGRAM_NAME_VERSION = f'{PROGRAM_NAME} v{PROGRAM_VERSION}'
 
 DEBUGGING_THIS_MODULE = False
@@ -1215,7 +1204,7 @@ class TextEditWindowAddon:
         if BibleOrgSysGlobals.debugFlag:
             vPrint( 'Quiet', DEBUGGING_THIS_MODULE, "_doViewSettings()" )
             BiblelatorGlobals.theApp.setDebugText( "_doViewSettings…" )
-        tEW = TextEditWindow( theApp )
+        tEW = TextEditWindow( BiblelatorGlobals.theApp )
         #if windowGeometry: tEW.geometry( windowGeometry )
         if not tEW.setFilepath( self.settings.settingsFilepath ) \
         or not tEW.loadText():
@@ -1237,8 +1226,8 @@ class TextEditWindowAddon:
             fnPrint( DEBUGGING_THIS_MODULE, "_doViewLog()" )
         if DEBUGGING_THIS_MODULE: BiblelatorGlobals.theApp.setDebugText( "_doViewLog…" )
 
-        filename = f"{makeSafeProgramName(PROGRAM_NAME)}_log.txt"
-        tEW = TextEditWindow( theApp )
+        filename = f"{makeSafeProgramName(APP_NAME)}_log.txt"
+        tEW = TextEditWindow( BiblelatorGlobals.theApp )
         #if windowGeometry: tEW.geometry( windowGeometry )
         if not tEW.setPathAndFile( BiblelatorGlobals.theApp.loggingFolderpath, filename ) \
         or not tEW.loadText():
@@ -1471,8 +1460,7 @@ def fullDemo() -> None:
 # end of TextEditWindow.fullDemo
 
 if __name__ == '__main__':
-    from multiprocessing import set_start_method, freeze_support
-    set_start_method('fork') # The default was changed on POSIX systems from 'fork' to 'forkserver' in Python3.14
+    from multiprocessing import freeze_support
     freeze_support() # Multiprocessing support for frozen Windows executables
 
     # Configure basic set-up

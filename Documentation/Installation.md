@@ -1,7 +1,7 @@
 Biblelator Installation
 =======================
 
-Last updated: 2022-10-17 RJH
+Last updated: 2026-12-18 by Claude for RJH
 
 
 Please see the document DevelopmentPrinciples.md for information about the design decisions
@@ -16,89 +16,46 @@ follow my own instructions on a different computer.
 
 1. Install Python3
 
-    Biblelator uses Python3 -- it's currently being developed on Python 3.10
-        (and tested on the forthcoming Python 3.11)
-        but will probably run on most relatively recent versions of Python3.9.
+    Biblelator needs Python 3.12 or later, including Tkinter.
 
     To see if Python3 is installed on your computer,
         open a terminal or command prompt window on your system and enter:
-            python3
-    If Python3 is installed, it should show a version number and a >>> prompt.
-        Type "quit()" (without the quotes) to exit Python.
+            python3 --version
+    To check that Tkinter is included, enter:
+            python3 -m tkinter
+        which should display a small test window.
 
-    If it's not already installed, you should install Python3 on your system either
-        through the software manager on your system, or else
+    If they're not already installed, you should install Python3 on your system either
+        through the software manager on your system
+            (on Debian and Ubuntu Linux, Tkinter is in the separate python3-tk package), or else
         as per the instructions here at https://www.python.org/downloads.
 
 
-2. Optionally install Git
+2. Install Biblelator
 
-    Git is a program that makes it easy to fetch the latest Biblelator files from the Internet.
-    However, you don't have to install Git if you don't want to.
+    Either install the released version (which also installs the Bible Organisational System):
+            python3 -m pip install "Biblelator>=0.1.0"
+        To upgrade it later:
+            python3 -m pip install --upgrade Biblelator
 
-    You can run Git from a command prompt window, or else from a GUI program such as
-        TortoiseGit on Windows.
-
-    If it's not already installed, you should install Git on your system either
-        through the software manager on your system, or else
-        as per the instructions here at http://git-scm.com/downloads and/or
-        TortoiseGit for Windows as per the instructions at
-            https://code.google.com/p/tortoisegit/wiki/Download.
-
-    If you use Git in steps #4 and #5 below, then to upgrade later to future versions
-        of BibleOrgSys and Biblelator, you just have to do a "git pull" command
-        on each of those folders.
-
-    If Git is not on your path when you open a command prompt window in Windows,
-        a command like "set PATH=%PATH%;C:\Program Files (x86)\git\bin" might help
-        (or without the " (x86)" if it's not a 64-bit system).
+    Or, to use the latest development version, install Git (https://git-scm.com/downloads),
+        uv (https://docs.astral.sh/uv/) and Rust (https://www.rust-lang.org/tools/install), then enter:
+            git clone https://github.com/Freely-Given-org/BibleOrgSys.git
+            git clone https://github.com/Freely-Given-org/Biblelator.git
+            cd Biblelator
+            uv run Biblelator
+        The two folders must be next to each other.
+        To upgrade later, do a "git pull" command in each of those folders.
+        In the instructions below, type "uv run Biblelator" instead of "Biblelator".
 
 
-3. Create a folder for Biblelator -- we recommend the name BiblelatorFiles.
-    If you want other users on your computer to be able to use Biblelator,
-        either create this folder somewhere public such as in Public Documents, or else
-        change the permissions of the folder to allow other users
-            to be able to read from it and write to it.
+3. Create a folder for the lexicons -- we recommend the name BiblelatorFiles.
+    (If you installed the development version, use the folder that contains Biblelator.)
     You can call the folder anything you like,
         but these instructions will assume that you called it BiblelatorFiles.
 
 
-4. A note about the Biblelator development version:
-    When you are installing the Biblelator program files using git clone in #6 below, you have
-    the option of using the master (stable) version, or the later development version.
-    The development version is likely to have more features, and at any point in time,
-    might have more or less bugs. If you want to do this, use:
-            git checkout development
-    after the git clone command in step #6a.
-    Note that depending on the current stages of development, you might also need the
-        development version of the BOS (in step #5a below).
-
-
-5. Install the Bible Organisational System (BOS) inside the BiblelatorFiles folder.
-    Open https://github.com/openscriptures/BibleOrgSys in a browser window.
-    On the right-hand side of the page are links to either:
-        a. Download (clone) BibleOrgSys with Git (using either HTTPS or SSH (if you have a GitHub account).
-            This method allows easier updating to future development versions.
-            The HTTPS link is https://github.com/openscriptures/BibleOrgSys.git
-        b. Without Git, download the current version BibleOrgSys as a ZIP file and
-            unzip the file in the BiblelatorFiles folder (then remove -master from the folder name).
-    Either way, you should end up with a new folder called BibleOrgSys
-        inside your BiblelatorFiles folder from step #3.
-
-
-6. Install the Biblelator program inside the BiblelatorFiles folder.
-    Open https://github.com/openscriptures/Biblelator in a browser window.
-    On the right-hand side of the page are links to either:
-        a. Download (clone) Biblelator with Git (using either HTTPS or SSH (if you have a GitHub account).
-            This method allows easier updating to future development versions.
-            The HTTPS link is https://github.com/openscriptures/Biblelator.git
-        b. Without Git, download the current version Biblelator as a ZIP file and
-            unzip the file in the BiblelatorFiles folder (then remove -master from the folder name).
-    Either way, you should end up with a new folder called Biblelator
-        inside your BiblelatorFiles folder from step #3.
-
-
-7. Install OpenScriptures HebrewLexicon.
+4. Install OpenScriptures HebrewLexicon.
     Open https://github.com/openscriptures/HebrewLexicon
     On the right-hand side of the page are links to either:
         a. Download (clone) HebrewLexicon with Git (using either HTTPS or SSH (if you have a GitHub account).
@@ -110,7 +67,7 @@ follow my own instructions on a different computer.
         inside your BiblelatorFiles folder from step #3.
 
 
-8. Install morphgnt Greek Strongs info.
+5. Install morphgnt Greek Strongs info.
     Open https://github.com/morphgnt/strongs-dictionary-xml
     On the right-hand side of the page are links to either:
         a. Download (clone) strongs-dictionary-xml with Git (using either HTTPS or SSH (if you have a GitHub account).
@@ -122,33 +79,19 @@ follow my own instructions on a different computer.
         inside your BiblelatorFiles folder from step #3.
 
 
-9. Make Biblelator.py executable -- only on Linux.
-    Navigate to the 2nd Biblelator folder either in a command line window or a file manager.
-        If on a command line, type "chmod +x Biblelator.py" (without the quotes), or
-        if in a file manager, right-click on Biblelator.py, choose Properties,
-            and Permissions (or similar) and set the Executable flag.
-
-
-10. Try a test run of the Biblelator program.
-    Open a command prompt window and navigate to your second Biblelator folder using the cd command,
-        e.g.,   cd /home/fred/Biblelator/Biblelator (a Linux example), or
-                cd \Users\Public\Documents\Biblelator\Biblelator (a Windows example).
-    On Linux, type ".\Biblelator.py --version" (without the quotes), or
-    on Windows, the command is something like:
-            "Biblelator.py --version" (without the quotes)
-        or if that doesn't work, you might need something like
-            "C:\Python36\python.exe Biblelator.py --version" (without the quotes)
-        depending on your Python3 version number and how it was installed.
+6. Try a test run of the Biblelator program.
+    Open a terminal or command prompt window, and enter:
+            Biblelator --version
     This test run of the program should just display the Biblelator version number
         and then exit immediately.
-    If you see the error "ImportError: No module named tkinter", check in case you are
-	accidentally using Python 2 rather than Python 3.
+    If you see the error "ModuleNotFoundError: No module named 'tkinter'",
+        then Tkinter needs to be installed -- see step #1.
     If the program does not run, please copy the contents of the command prompt window,
         and paste them into the comment box at https://Freely-Given.org/Contact.html.
 
 
-11. A note about the lock file:
-    Biblelator creates a Biblelator.lock file in its home folder when it's running.
+7. A note about the lock file:
+    Biblelator creates a Biblelator.lock file in the folder that it's started from when it's running.
     This enables it to detect if you start Biblelator twice at the same time, and/or
         if the program crashed last time (because the file won't have been
         automatically deleted).
@@ -161,13 +104,9 @@ follow my own instructions on a different computer.
         since the last save, just go ahead and delete the Biblelator.lock file.
 
 
-12. View optional parameters.
-    On Linux, type ".\Biblelator.py --help" (without the quotes), or
-    on Windows, the command is something like:
-            "Biblelator.py --help" (without the quotes)
-        or if that doesn't work, you might need something like
-            "C:\Python36\python.exe Biblelator.py --help" (without the quotes)
-        depending on your Python3 version number and how it was installed.
+8. View optional parameters.
+    Enter:
+            Biblelator --help
     This test run of the program should display the Biblelator command prompt
         help page and then exit immediately.
     Note that the --strict flag is part of the Bible Organisational System
@@ -178,7 +117,7 @@ follow my own instructions on a different computer.
         currently does nothing.
 
 
-13. Run Biblelator in the normal mode for normal working.
+9. Run Biblelator in the normal mode for normal working.
     If everything seems to be working correctly,
         next time you run Biblelator you might not need to run it in debug mode,
     i.e., simply omit the "--version" or "--help" parameters in order to run in normal mode.
@@ -188,9 +127,9 @@ follow my own instructions on a different computer.
         which should be in yourNormalHomeFolder/BiblelatorData/BiblelatorSettings/ folder.
 
 
-14. IF #12 ABOVE CRASHED IMMEDIATELY, or if you need more info on what's going wrong,
+10. IF #9 ABOVE CRASHED IMMEDIATELY, or if you need more info on what's going wrong,
         try starting the Biblelator program in debug mode.
-    Using a command similar to what worked in the previous step,
+    Using a command similar to what worked in step #6,
         replace "--version" with "--debug" to actually run the program
             but with extra debugging information displayed in the command prompt window
             so we can more easily track issues if there's an installation program.
@@ -209,7 +148,7 @@ follow my own instructions on a different computer.
         and a BiblelatorLogs folder should contain a log file.
 
 
-15. In order to keep people safe who might be working on Bibles in sensitive locations, the
+11. In order to keep people safe who might be working on Bibles in sensitive locations, the
         default settings have all Internet access disabled.
     We recommend that most people enable Internet access. Unfortunately, this can't yet be
         done inside the program, so you need to find the settings file and edit it. The
@@ -220,18 +159,18 @@ follow my own instructions on a different computer.
         "internetAccess" to Enabled (and then save the file of course).
 
 
-16. Eventually (once the program is working fully and reliably) you might like to
+12. Eventually (once the program is working fully and reliably) you might like to
     make a desktop or toolbar shortcut to run Biblelator on your system so it can be started easier
     (without having to open a command prompt window and manually navigate to files and folders).
     Meanwhile though, it's probably useful to have the command prompt window open.
 
 
-17. If you wish to access online Scripture resources from the Digital Bible Platform
+13. If you wish to access online Scripture resources from the Digital Bible Platform
     (Faith Comes By Hearing FCBH), request further information from the Biblelator programmer(s)
     via https://Freely-Given.org/Contact.html.
 
 
-18. If you wish to access offline Scripture resources from the Crosswire Sword project,
+14. If you wish to access offline Scripture resources from the Crosswire Sword project,
     you should download and install/unzip the resources from the Crosswire or other repositories.
     You might already have these installed if you use a Sword-based Bible program such as
         Xiphos, Bibletime, BPBible, etc.
@@ -241,7 +180,7 @@ follow my own instructions on a different computer.
     Then hopefully we can get you started with basic access to these modules.
 
 
-19. PhotoBible
+15. PhotoBible
     If you wish to use the PhotoBible export option (converts each few verses into JPG files
     for use on "feature phones" with cameras) for your USFM projects, you need to install
 	the free ImageMagick package. For Linux, this can usually be installed from your package
@@ -249,7 +188,7 @@ follow my own instructions on a different computer.
 	http://www.imagemagick.org/download/binaries.
 
 
-20. Program updates
+16. Program updates
     If you used Git to install Biblelator and/or BibleOrgSys, you should regularly update each
         of them with "git pull" on each folder (or the equivalent command from the GUI if you
         use TortoiseGit or equivalent).

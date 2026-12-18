@@ -6,27 +6,17 @@
 #
 # Various non-GUI helper functions for Biblelator Bible display/editing
 #
-# Copyright (C) 2014-2023 Robert Hunt
+# Copyright (C) 2014-2026 Robert Hunt
 # Author: Robert Hunt <Freely.Given.org+Biblelator@gmail.com>
-# License: See gpl-3.0.txt
-#
-#   This program is free software: you can redistribute it and/or modify
-#   it under the terms of the GNU General Public License as published by
-#   the Free Software Foundation, either version 3 of the License, or
-#   (at your option) any later version.
-#
-#   This program is distributed in the hope that it will be useful,
-#   but WITHOUT ANY WARRANTY; without even the implied warranty of
-#   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#   GNU General Public License for more details.
-#
-#   You should have received a copy of the GNU General Public License
-#   along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 """
     createEmptyUSFMBookText( BBB, getNumChapters, getNumVerses )
     createEmptyUSFMBooks( folderpath, BBB, availableVersifications, availableVersions, requestDict )
     calculateTotalVersesForBook( BBB, getNumChapters, getNumVerses )
+    convertVersification( conversionFunction, BBB, C, V, S=None )
     mapReferenceVerseKey( mainVerseKey )
     mapParallelVerseKey( forGroupCode, mainVerseKey )
     findCurrentSection( currentVerseKey, getNumChapters, getNumVerses, getVerseData )
@@ -38,6 +28,7 @@ TODO: Can some of these non-GUI functions be (made more general and) moved to th
 from gettext import gettext as _
 import os.path
 from datetime import datetime
+import logging
 import re
 
 # BibleOrgSys imports
@@ -46,6 +37,8 @@ from BibleOrgSys.BibleOrgSysGlobals import fnPrint, vPrint, dPrint
 from BibleOrgSys.Bible import Bible
 from BibleOrgSys.Reference.VerseReferences import SimpleVerseKey, BBB_RE #, FlexibleVersesKey
 from BibleOrgSys.Reference.BibleReferencesLinks import BibleReferencesLinks
+from BibleOrgSys.Reference.BibleVersificationMappings import VersificationMappingError
+import bos_books_codes_py
 # from BibleOrgSys.Internals.InternalBibleInternals import InternalBibleEntry
 from bible_organisational_system import InternalBibleEntry
 
@@ -58,10 +51,10 @@ if __name__ == '__main__':
 from Biblelator import BiblelatorGlobals
 
 
-LAST_MODIFIED_DATE = '2026-10-06' # by RJH
+LAST_MODIFIED_DATE = '2026-12-18' # by Claude for RJH
 SHORT_PROGRAM_NAME = "BiblelatorHelpers"
 PROGRAM_NAME = "Biblelator helpers"
-PROGRAM_VERSION = '0.46'
+PROGRAM_VERSION = '0.47'
 PROGRAM_NAME_VERSION = f'{PROGRAM_NAME} v{PROGRAM_VERSION}'
 
 DEBUGGING_THIS_MODULE = False
@@ -76,8 +69,8 @@ def createEmptyUSFMBookText( BBB, getNumChapters, getNumVerses ):
     if BibleOrgSysGlobals.debugFlag and DEBUGGING_THIS_MODULE:
         vPrint( 'Quiet', DEBUGGING_THIS_MODULE, "createEmptyUSFMBookText( {} )".format( BBB ) )
 
-    USFMAbbreviation = bos_books_codes_py.bos_book_code_to_usfm_abbrev_py( BBB )
-    USFMNumber = bos_books_codes_py.bos_book_code_to_usfm_num_str_py( BBB )
+    USFMAbbreviation = bos_books_codes_py.bos_book_code_to_usfm_abbrev( BBB )
+    USFMNumber = bos_books_codes_py.bos_book_code_to_usfm_num_str( BBB )
     bookText = '\\id {} Empty book created by {}\n'.format( USFMAbbreviation.upper(), BiblelatorGlobals.APP_NAME_VERSION )
     bookText += '\\ide UTF-8\n'
     bookText += '\\h Bookname\n'
@@ -104,7 +97,7 @@ def createEmptyUSFMBooks( folderpath, currentBBB, requestDict ):
             Version: 'KJV1611'
     """
     from BibleOrgSys.Reference.BibleVersificationSystems import BibleVersificationSystem
-    from BibleOrgSys.Reference.BibleBooksCodes import BOOKLIST_OT39, BOOKLIST_NT27, BOOKLIST_66
+    from BibleOrgSys.BibleOrgSysGlobals import BOOKLIST_OT39, BOOKLIST_NT27, BOOKLIST_66
     from BibleOrgSys.Internals.InternalBibleBook import BOS_ALL_CUSTOM_MARKERS
     from BibleOrgSys.Formats.USFMBible import USFMBible
 
@@ -150,8 +143,8 @@ def createEmptyUSFMBooks( folderpath, currentBBB, requestDict ):
             #skippedBooklist.append( BBB )
             #continue
 
-        USFMAbbreviation = bos_books_codes_py.bos_book_code_to_usfm_abbrev_py( BBB )
-        USFMNumber = bos_books_codes_py.bos_book_code_to_usfm_num_str_py( BBB )
+        USFMAbbreviation = bos_books_codes_py.bos_book_code_to_usfm_abbrev( BBB )
+        USFMNumber = bos_books_codes_py.bos_book_code_to_usfm_num_str( BBB )
 
         if requestDict['Fill'] == 'None': bookText = ''
         elif requestDict['Fill'] == 'Basic':
@@ -222,6 +215,25 @@ def calculateTotalVersesForBook( BBB, getNumChapters, getNumVerses ):
     except TypeError: # if something is None (i.e., a book without chapters or verses)
         return 1
 # end of BiblelatorHelpers.calculateTotalVersesForBook
+
+
+
+def convertVersification( conversionFunction, BBB:str, C:str, V:str, S:str|None=None ) -> tuple:
+    """
+    Convert the reference with the given function, i.e., a BibleOrganisationalSystem's
+        convertToReferenceVersification or convertFromReferenceVersification.
+
+    Those functions raise an exception if there's not a single, exact mapping,
+        e.g., for introductions (chapter zero) and for verse zero.
+    But our windows still have to display something, so then we use the same reference.
+
+    Returns a BBB, C, V, S tuple.
+    """
+    try: return conversionFunction( BBB, C, V, S )
+    except VersificationMappingError as e:
+        logging.info( f"convertVersification is using {BBB} {C}:{V} unchanged: {e}" )
+        return BBB, C, V, S
+# end of BiblelatorHelpers.convertVersification
 
 
 
@@ -382,7 +394,7 @@ def findCurrentSection( currentVerseKey, getNumChapters, getNumVerses, getVerseD
     firstC = max( intC-1, 0 )
     found = False
     for thisC in reversed( range( firstC, intC+1 ) ): # Look backwards
-        numVerses = getNumVerses( BBB, thisC )
+        numVerses = getNumVerses( BBB, thisC ) or 0 # None if the Bible doesn't have this book
         startV, endV = 0, numVerses
         if thisC == intC: endV = min( intV, numVerses )
         for thisV in reversed( range( startV, endV+1 ) ):
@@ -398,10 +410,10 @@ def findCurrentSection( currentVerseKey, getNumChapters, getNumVerses, getVerseD
     # Now let's find the end of the section
     #  which could be in the current chapter, or in the next chapter (at most we assume)
     #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, 'fCS finding end…' )
-    lastC = min( intC+1, getNumChapters( BBB ) )
+    lastC = max( intC, min( intC+1, getNumChapters( BBB ) or 0 ) )
     found = False
     for thisC in range( intC, lastC+1 ):
-        numVerses = getNumVerses( BBB, thisC )
+        numVerses = getNumVerses( BBB, thisC ) or 0 # None if the Bible doesn't have this book
         startV, endV = 0, numVerses
         if thisC == intC: startV = min( intV+1, numVerses )
         for thisV in range( startV, endV+1 ):
@@ -662,8 +674,7 @@ def fullDemo() -> None:
 # end of BiblelatorHelpers.fullDemo
 
 if __name__ == '__main__':
-    from multiprocessing import set_start_method, freeze_support
-    set_start_method('fork') # The default was changed on POSIX systems from 'fork' to 'forkserver' in Python3.14
+    from multiprocessing import freeze_support
     freeze_support() # Multiprocessing support for frozen Windows executables
 
     # Configure basic set-up

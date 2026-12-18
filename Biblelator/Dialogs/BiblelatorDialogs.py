@@ -6,22 +6,11 @@
 #
 # Various dialog windows for Biblelator Bible display/editing
 #
-# Copyright (C) 2013-2022 Robert Hunt
+# Copyright (C) 2013-2026 Robert Hunt
 # Author: Robert Hunt <Freely.Given.org+Biblelator@gmail.com>
-# License: See gpl-3.0.txt
-#
-#   This program is free software: you can redistribute it and/or modify
-#   it under the terms of the GNU General Public License as published by
-#   the Free Software Foundation, either version 3 of the License, or
-#   (at your option) any later version.
-#
-#   This program is distributed in the hope that it will be useful,
-#   but WITHOUT ANY WARRANTY; without even the implied warranty of
-#   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#   GNU General Public License for more details.
-#
-#   You should have received a copy of the GNU General Public License
-#   along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 """
 Various modal dialog windows for Biblelator Bible display/editing.
@@ -125,6 +114,8 @@ from tkinter.ttk import Style, Label, Radiobutton, Button, Frame
 from BibleOrgSys import BibleOrgSysGlobals
 from BibleOrgSys.BibleOrgSysGlobals import fnPrint, vPrint, dPrint
 from BibleOrgSys.Formats.PickledBible import ZIPPED_PICKLE_FILENAME_END
+import bos_books_codes_py
+import usfm_markers_py
 
 # Biblelator imports
 if __name__ == '__main__':
@@ -138,10 +129,10 @@ from Biblelator.Dialogs.BiblelatorSimpleDialogs import showWarning
 from Biblelator.Windows.TextBoxes import BEntry, BCombobox, BText
 
 
-LAST_MODIFIED_DATE = '2026-10-06'
+LAST_MODIFIED_DATE = '2026-12-18' # by Claude for RJH
 SHORT_PROGRAM_NAME = "BiblelatorDialogs"
 PROGRAM_NAME = "Biblelator dialogs"
-PROGRAM_VERSION = '0.46'
+PROGRAM_VERSION = '0.47'
 PROGRAM_NAME_VERSION = f'{PROGRAM_NAME} v{PROGRAM_VERSION}'
 
 DEBUGGING_THIS_MODULE = False
@@ -962,9 +953,9 @@ class GetBibleBookRangeDialog( ModalDialog ):
         resultNumber = self.booksSelectVariable.get()
         if resultNumber == 1: self.result = [self.currentBBB]
         elif resultNumber == 2: self.result = [book.BBB for book in self.givenBible] # all
-        elif resultNumber == 3: self.result = [book.BBB for book in self.givenBible if bos_books_codes_py.is_old_testament_nr_py(book.BBB)] # OT
-        elif resultNumber == 4: self.result = [book.BBB for book in self.givenBible if bos_books_codes_py.is_new_testament_nr_py(book.BBB)] # NT
-        elif resultNumber == 5: self.result = [book.BBB for book in self.givenBible if bos_books_codes_py.is_deuterocanon_nr_py(book.BBB)] # DC
+        elif resultNumber == 3: self.result = [book.BBB for book in self.givenBible if bos_books_codes_py.is_old_testament_nr(book.BBB)] # OT
+        elif resultNumber == 4: self.result = [book.BBB for book in self.givenBible if bos_books_codes_py.is_new_testament_nr(book.BBB)] # NT
+        elif resultNumber == 5: self.result = [book.BBB for book in self.givenBible if bos_books_codes_py.is_deuterocanon_nr(book.BBB)] # DC
         elif resultNumber == 6: self.result = self.currentList
         else:
             assert False, "We want to stop here" # Unexpected result value
@@ -1060,21 +1051,21 @@ class SelectIndividualBibleBooksDialog( ModalDialog ):
         resultNumber = self.groupSelectVariable.get()
         if resultNumber == 1: # 'OT'
             for variable, BBB in zip( self.variables, self.availableList):
-                if bos_books_codes_py.is_old_testament_nr_py( BBB ):
+                if bos_books_codes_py.is_old_testament_nr( BBB ):
                     variable.set( 1 )
         elif resultNumber == 2: # 'NT'
             for variable, BBB in zip( self.variables, self.availableList):
-                if bos_books_codes_py.is_new_testament_nr_py( BBB ):
+                if bos_books_codes_py.is_new_testament_nr( BBB ):
                     variable.set( 1 )
         elif resultNumber == 3: # 'DC'
             for variable, BBB in zip( self.variables, self.availableList):
-                if bos_books_codes_py.is_deuterocanon_nr_py( BBB ):
+                if bos_books_codes_py.is_deuterocanon_nr( BBB ):
                     variable.set( 1 )
         elif resultNumber == 4: # 'Other'
             for variable, BBB in zip( self.variables, self.availableList):
-                if not bos_books_codes_py.is_old_testament_nr_py( BBB ) \
-                and not bos_books_codes_py.is_new_testament_nr_py( BBB ) \
-                and not bos_books_codes_py.is_deuterocanon_nr_py( BBB ):
+                if not bos_books_codes_py.is_old_testament_nr( BBB ) \
+                and not bos_books_codes_py.is_new_testament_nr( BBB ) \
+                and not bos_books_codes_py.is_deuterocanon_nr( BBB ):
                     variable.set( 1 )
         elif resultNumber == 5: # 'ALL'
             for variable in self.variables: variable.set( 1 )
@@ -1089,21 +1080,21 @@ class SelectIndividualBibleBooksDialog( ModalDialog ):
         resultNumber = self.groupSelectVariable.get()
         if resultNumber == 1: # 'OT'
             for variable, BBB in zip( self.variables, self.availableList):
-                if bos_books_codes_py.is_old_testament_nr_py( BBB ):
+                if bos_books_codes_py.is_old_testament_nr( BBB ):
                     variable.set( 0 )
         elif resultNumber == 2: # 'NT'
             for variable, BBB in zip( self.variables, self.availableList):
-                if bos_books_codes_py.is_new_testament_nr_py( BBB ):
+                if bos_books_codes_py.is_new_testament_nr( BBB ):
                     variable.set( 0 )
         elif resultNumber == 3: # 'DC'
             for variable, BBB in zip( self.variables, self.availableList):
-                if bos_books_codes_py.is_deuterocanon_nr_py( BBB ):
+                if bos_books_codes_py.is_deuterocanon_nr( BBB ):
                     variable.set( 0 )
         elif resultNumber == 4: # 'Other'
             for variable, BBB in zip( self.variables, self.availableList):
-                if not bos_books_codes_py.is_old_testament_nr_py( BBB ) \
-                and not bos_books_codes_py.is_new_testament_nr_py( BBB ) \
-                and not bos_books_codes_py.is_deuterocanon_nr_py( BBB ):
+                if not bos_books_codes_py.is_old_testament_nr( BBB ) \
+                and not bos_books_codes_py.is_new_testament_nr( BBB ) \
+                and not bos_books_codes_py.is_deuterocanon_nr( BBB ):
                     variable.set( 0 )
         elif resultNumber == 5: # 'ALL'
             for variable in self.variables: variable.set( 0 )
@@ -2739,7 +2730,7 @@ def briefDemo() -> None:
     if (DEBUGGING_THIS_MODULE) or BibleOrgSysGlobals.verbosityLevel >= 1:
         vPrint( 'Quiet', DEBUGGING_THIS_MODULE, "GetNewProjectNameResult", gnpnD.result )
 
-    from BibleVersificationSystems import BibleVersificationSystems
+    from BibleOrgSys.Reference.BibleVersificationSystems import BibleVersificationSystems
     bvss = BibleVersificationSystems().loadData() # Doesn't reload the XML unnecessarily :)
     availableVersifications = bvss.getAvailableVersificationSystemNames()
     cnpfD = CreateNewProjectFilesDialog( tkRootWindow, title="Testing CreateNewProjectFilesDialog", currentBBB='PSA', availableVersifications=availableVersifications )
@@ -2853,7 +2844,7 @@ def fullDemo() -> None:
     if (DEBUGGING_THIS_MODULE) or BibleOrgSysGlobals.verbosityLevel >= 1:
         vPrint( 'Quiet', DEBUGGING_THIS_MODULE, "GetNewProjectNameResult", gnpnD.result )
 
-    from BibleVersificationSystems import BibleVersificationSystems
+    from BibleOrgSys.Reference.BibleVersificationSystems import BibleVersificationSystems
     bvss = BibleVersificationSystems().loadData() # Doesn't reload the XML unnecessarily :)
     availableVersifications = bvss.getAvailableVersificationSystemNames()
     cnpfD = CreateNewProjectFilesDialog( tkRootWindow, title="Testing CreateNewProjectFilesDialog", currentBBB='PSA', availableVersifications=availableVersifications )
@@ -2920,8 +2911,7 @@ def fullDemo() -> None:
 # end of BiblelatorDialogs.fullDemo
 
 if __name__ == '__main__':
-    from multiprocessing import set_start_method, freeze_support
-    set_start_method('fork') # The default was changed on POSIX systems from 'fork' to 'forkserver' in Python3.14
+    from multiprocessing import freeze_support
     freeze_support() # Multiprocessing support for frozen Windows executables
 
     # Configure basic set-up

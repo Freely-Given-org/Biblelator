@@ -1,7 +1,7 @@
 Biblelator Notes for Programmers
 ================================
 
-Last updated: 2016-06-15 RJH
+Last updated: 2026-12-18 by Claude for RJH
 
 
 I won't repeat what's in the other documentation files here. You should certainly study these
@@ -14,15 +14,11 @@ others first:
 
 1. GitHub
 
-    Since Biblelator (and the Bible Organisational System: BibleOrgSys) are open-source (GPL-3)
-    programs, GitHub was considered a good place to host them.
+    Biblelator (and the Bible Organisational System: BibleOrgSys) are open-source (MPL-2.0)
+    programs, hosted on GitHub at https://github.com/Freely-Given-org/Biblelator
+    and https://github.com/Freely-Given-org/BibleOrgSys.
 
-    Since the OpenScriptures group was already working towards making high-quality Bible source
-    texts available, this software seemed compatible with their aims and so it's been placed
-    under the OpenScriptures project.
-
-    There is currently a master branch, with various alpha releases tagged, and a development
-    branch where work-in-process is being uploaded for the keenest testers to try.
+    See Publishing.md for how Biblelator is tested and published to PyPI.
 
 
 2. Coding style
