@@ -22,7 +22,7 @@ jobs:
           ref: ${{ github.event.release.tag_name }}
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
 
@@ -36,7 +36,7 @@ jobs:
       # It uses pip because uv would use the settings in pyproject.toml (i.e., the local sources and exclude-newer).
       - name: Test installing package with its dependencies from PyPI
         run: |
-          uv venv --seed --python 3.12 "$RUNNER_TEMP/venv"
+          uv venv --seed --managed-python --python 3.12 "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/python" -m pip install --only-binary :all: dist/*.whl
           xvfb-run -a "$RUNNER_TEMP/venv/bin/python" -I Tests/smokeTestInstalledPackage.py
 
